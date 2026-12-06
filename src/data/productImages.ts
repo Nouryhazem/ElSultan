@@ -2,10 +2,26 @@ import type { LocalizedText, MenuCategoryId } from './menu';
 
 export interface ProductImageAsset {
   src: string;
+  webpSrc?: string;
+  webpSrcSet?: string;
   isolatedSrc?: string;
   isolatedHorizontalSrc?: string;
   alt: LocalizedText;
 }
+
+/**
+ * Official weekday lunch group photograph (Image 5: all four lunch plates with soup in the center).
+ */
+export const LUNCH_CAMPAIGN_HERO_IMAGE: ProductImageAsset = {
+  src: '/images/lunch/lunch-table.jpg',
+  webpSrc: '/images/lunch/lunch-table.webp',
+  webpSrcSet: '/images/lunch/lunch-table-760.webp 760w, /images/lunch/lunch-table.webp 1279w',
+  alt: {
+    lt: 'EL SULTAN dienos pietūs — keturi patiekalai su ryžiais, salotomis ir šilta sriuba su citrina centre',
+    en: 'EL SULTAN weekday lunch spread — all four lunch dishes arranged around warm soup with lemon in the center',
+    ru: 'Деловой обед EL SULTAN — все четыре обеденных блюда с рисом, салатом и тёплым супом с лимоном в центре',
+  },
+};
 
 /**
  * Shared category-level photograph from https://elsultan.lt/menu/
@@ -30,6 +46,48 @@ export const CATEGORY_IMAGE_MAP: Partial<Record<MenuCategoryId, ProductImageAsse
  * Products without an entry here render in clean text-only presentation.
  */
 export const PRODUCT_IMAGE_MAP: Record<string, ProductImageAsset> = {
+  // WEEKDAY LUNCH OFFERS (4 / 4 photographed — exact uploaded files)
+  'pietus-kepta-vistiena': {
+    src: '/images/lunch/kepta-vistiena.jpg',
+    webpSrc: '/images/lunch/kepta-vistiena.webp',
+    webpSrcSet: '/images/lunch/kepta-vistiena-480.webp 480w, /images/lunch/kepta-vistiena.webp 840w',
+    alt: {
+      lt: 'Kepta vištiena su ryžiais, daržovių salotomis, padažu ir sriuba su citrina',
+      en: 'Grilled chicken lunch plate with rice, fresh vegetable salad, sauce, and soup with lemon',
+      ru: 'Жареная курица с рисом, овощным салатом, соусом и супом с лимоном',
+    },
+  },
+  'pietus-troskinta-jautiena': {
+    src: '/images/lunch/troskinta-jautiena.jpg',
+    webpSrc: '/images/lunch/troskinta-jautiena.webp',
+    webpSrcSet: '/images/lunch/troskinta-jautiena-480.webp 480w, /images/lunch/troskinta-jautiena.webp 840w',
+    alt: {
+      lt: 'Troškinta jautienos nugarinė su ryžiais, daržovių salotomis, padažu ir sriuba su citrina',
+      en: 'Braised beef sirloin lunch plate with rice, fresh vegetable salad, sauce, and soup with lemon',
+      ru: 'Тушёная говяжья вырезка с рисом, овощным салатом, соусом и супом с лимоном',
+    },
+  },
+  'pietus-jautienos-liulia': {
+    src: '/images/lunch/jautienos-liulia.jpg',
+    webpSrc: '/images/lunch/jautienos-liulia.webp',
+    webpSrcSet: '/images/lunch/jautienos-liulia-480.webp 480w, /images/lunch/jautienos-liulia.webp 840w',
+    alt: {
+      lt: 'Orkaitėje kepta jautienos liulia su ryžiais, daržovių salotomis, padažu ir sriuba su citrina',
+      en: 'Oven-baked beef lula lunch plate with rice, fresh vegetable salad, sauce, and soup with lemon',
+      ru: 'Запечённый говяжий люля-кебаб с рисом, овощным салатом, соусом и супом с лимоном',
+    },
+  },
+  'pietus-kijevo-kotletas': {
+    src: '/images/lunch/kijevo-kotletas.jpg',
+    webpSrc: '/images/lunch/kijevo-kotletas.webp',
+    webpSrcSet: '/images/lunch/kijevo-kotletas-480.webp 480w, /images/lunch/kijevo-kotletas.webp 840w',
+    alt: {
+      lt: 'Kijevo kotletas su ryžiais, daržovių salotomis, padažu ir sriuba su citrina',
+      en: 'Chicken Kiev lunch plate with rice, fresh vegetable salad, creamy sauce, and soup with lemon',
+      ru: 'Котлета по-киевски с рисом, овощным салатом, соусом и супом с лимоном',
+    },
+  },
+
   // CHARCOAL GRILL (6 / 6 photographed)
   'brandintos-jautienos-saslikas': {
     src: '/images/menu/brandintos-jautienos-saslikas.jpg',
@@ -228,6 +286,13 @@ export function getProductImage(productId: string): ProductImageAsset | undefine
 }
 
 export function getResponsiveMenuWebp(src: string): { webpSrc: string; webpSrcSet: string } | undefined {
+  const mapped = Object.values(PRODUCT_IMAGE_MAP).find((asset) => asset.src === src);
+  if (mapped?.webpSrc && mapped?.webpSrcSet) {
+    return {
+      webpSrc: mapped.webpSrc,
+      webpSrcSet: mapped.webpSrcSet,
+    };
+  }
   const match = src.match(/^\/images\/menu\/([^/]+)\.jpg$/);
   if (!match) return undefined;
   const slug = match[1];

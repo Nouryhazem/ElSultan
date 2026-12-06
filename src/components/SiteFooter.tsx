@@ -50,7 +50,7 @@ export const SiteFooter: React.FC<SiteFooterProps> = ({
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-8">
           <div className="flex items-center gap-5">
             <a
-              href={`/${locale}`}
+              href={`/${locale}/`}
               onClick={(e) => {
                 e.preventDefault();
                 onNavigatePage('home');
@@ -70,7 +70,7 @@ export const SiteFooter: React.FC<SiteFooterProps> = ({
             className="flex flex-wrap items-center gap-6 text-xs font-bold uppercase tracking-[0.08em] text-[#F3EADA]/80"
           >
             <a
-              href={`/${locale}/menu`}
+              href={`/${locale}/menu/`}
               onClick={(e) => {
                 e.preventDefault();
                 onNavigatePage('menu');
@@ -80,7 +80,7 @@ export const SiteFooter: React.FC<SiteFooterProps> = ({
               {t.nav.menu}
             </a>
             <a
-              href={`/${locale}/choose-for-me`}
+              href={`/${locale}/choose-for-me/`}
               onClick={(e) => {
                 e.preventDefault();
                 onNavigatePage('choose-for-me');
@@ -90,7 +90,7 @@ export const SiteFooter: React.FC<SiteFooterProps> = ({
               {t.nav.chooseForMe}
             </a>
             <a
-              href={`/${locale}/visit`}
+              href={`/${locale}/visit/`}
               onClick={(e) => {
                 e.preventDefault();
                 onNavigatePage('visit');

@@ -160,7 +160,7 @@ export const Header: React.FC<HeaderProps> = ({
       <div className="max-w-[1440px] mx-auto h-16 px-4 sm:px-8 lg:px-16 flex items-center justify-between gap-4 sm:gap-8">
         {/* Zone 1: Exact SVG Logo Lockup (Chair Emblem + Wordmark) */}
         <a
-          href={`/${locale}`}
+          href={`/${locale}/`}
           onClick={(e) => {
             e.preventDefault();
             handleLinkClick('home');
@@ -190,7 +190,7 @@ export const Header: React.FC<HeaderProps> = ({
             return (
               <a
                 key={item.id}
-                href={`/${locale}/${item.id}`}
+                href={`/${locale}/${item.id}/`}
                 onClick={(e) => {
                   e.preventDefault();
                   handleLinkClick(item.id);
@@ -330,7 +330,7 @@ export const Header: React.FC<HeaderProps> = ({
               return (
                 <a
                   key={item.id}
-                  href={`/${locale}/${item.id}`}
+                  href={`/${locale}/${item.id}/`}
                   onClick={(e) => {
                     e.preventDefault();
                     handleLinkClick(item.id);

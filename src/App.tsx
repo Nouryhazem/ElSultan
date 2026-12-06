@@ -1,13 +1,17 @@
 import { Suspense, lazy, useCallback, useEffect, useState } from 'react';
 import {
+  LUNCH_OFFER_IDS,
   Locale,
   MenuCategoryId,
   MenuItem,
   calculateUnitWithExtrasCents,
+  isLunchOfferItem,
 } from './data/menu';
+import { getVilniusLunchState } from './data/business';
 import { TRANSLATIONS } from './i18n/translations';
 import { Header, PageId } from './components/Header';
 import { HeroSection } from './components/HeroSection';
+import { LunchCampaignSection } from './components/LunchCampaignSection';
 import { HomeShowcase } from './components/HomeShowcase';
 import { PageHeader } from './components/PageHeader';
 import { SiteFooter } from './components/SiteFooter';
@@ -44,7 +48,29 @@ const CONFIGURED_SITE_URL = (import.meta.env.VITE_SITE_URL || '').trim().replace
 const ALLOW_INDEXING =
   import.meta.env.VITE_ALLOW_INDEXING === 'true' && Boolean(CONFIGURED_SITE_URL);
 
-function parseUrl(pathname: string, hash: string): { locale: Locale; page: PageId } {
+const VALID_CATEGORIES = new Set<MenuCategoryId>([
+  'lunch',
+  'kebabs',
+  'charcoal',
+  'pizza',
+  'plates',
+  'soups',
+  'snacks',
+  'drinks',
+  'extras',
+]);
+
+function parseUrl(
+  pathname: string,
+  search: string,
+  hash: string
+): {
+  locale: Locale;
+  page: PageId;
+  category: MenuCategoryId | 'all';
+  dishId?: string;
+  scrollTargetId?: string;
+} {
   const parts = pathname
     .split('/')
     .filter(Boolean)
@@ -57,23 +83,47 @@ function parseUrl(pathname: string, hash: string): { locale: Locale; page: PageI
     rest = parts.slice(1);
   }
 
-  const candidate = rest[0] || hash.replace('#', '');
-  if (candidate === 'menu') return { locale, page: 'menu' };
-  if (candidate === 'choose-for-me') return { locale, page: 'choose-for-me' };
-  if (
+  const rawHash = hash.replace(/^#/, '');
+  const cleanHash = rawHash.toLowerCase();
+  const params = new URLSearchParams(search);
+  const rawCategory = params.get('category')?.toLowerCase() as MenuCategoryId | undefined;
+  const rawDish = params.get('dish') || undefined;
+
+  let page: PageId = 'home';
+  const candidate = rest[0] || cleanHash;
+
+  if (candidate === 'menu' || cleanHash === 'menu-lunch-offers' || cleanHash === 'lunch') {
+    page = 'menu';
+  } else if (candidate === 'choose-for-me') {
+    page = 'choose-for-me';
+  } else if (
     candidate === 'visit' ||
     candidate === 'our-place' ||
     candidate === 'beyond-usual' ||
     candidate === 'charcoal-grill'
   ) {
-    return { locale, page: 'visit' };
+    page = 'visit';
   }
 
-  return { locale, page: 'home' };
+  let category: MenuCategoryId | 'all' = 'all';
+  if (rawCategory && VALID_CATEGORIES.has(rawCategory)) {
+    category = rawCategory;
+  } else if (cleanHash === 'menu-lunch-offers' || cleanHash === 'lunch') {
+    category = 'lunch';
+  }
+
+  const scrollTargetId =
+    cleanHash === 'lunch'
+      ? page === 'menu'
+        ? 'menu-lunch-offers'
+        : 'lunch-campaign'
+      : rawHash || undefined;
+
+  return { locale, page, category, dishId: rawDish, scrollTargetId };
 }
 
 function buildPath(locale: Locale, page: PageId): string {
-  return page === 'home' ? `/${locale}` : `/${locale}/${page}`;
+  return page === 'home' ? `/${locale}/` : `/${locale}/${page}/`;
 }
 
 const PageLoader: React.FC = () => (
@@ -88,13 +138,21 @@ const PageLoader: React.FC = () => (
 export default function App() {
   const initial =
     typeof window !== 'undefined'
-      ? parseUrl(window.location.pathname, window.location.hash)
-      : { locale: 'lt' as Locale, page: 'home' as PageId };
+      ? parseUrl(window.location.pathname, window.location.search, window.location.hash)
+      : {
+          locale: 'lt' as Locale,
+          page: 'home' as PageId,
+          category: 'all' as MenuCategoryId | 'all',
+          dishId: undefined,
+          scrollTargetId: undefined,
+        };
 
   const [locale, setLocale] = useState<Locale>(initial.locale);
   const [activePage, setActivePage] = useState<PageId>(initial.page);
-  const [selectedCategory, setSelectedCategory] = useState<MenuCategoryId | 'all'>('all');
-  const [highlightedDishId, setHighlightedDishId] = useState<string | undefined>(undefined);
+  const [selectedCategory, setSelectedCategory] = useState<MenuCategoryId | 'all'>(
+    initial.category
+  );
+  const [highlightedDishId, setHighlightedDishId] = useState<string | undefined>(initial.dishId);
   const [callList, setCallList] = useState<OrderLineItem[]>([]);
   const [orderModalOpen, setOrderModalOpen] = useState(false);
   const [privacyModalOpen, setPrivacyModalOpen] = useState(false);
@@ -104,25 +162,45 @@ export default function App() {
   // Handle browser Back / Forward buttons cleanly
   useEffect(() => {
     const onPopState = () => {
-      const parsed = parseUrl(window.location.pathname, window.location.hash);
+      const parsed = parseUrl(
+        window.location.pathname,
+        window.location.search,
+        window.location.hash
+      );
       setLocale(parsed.locale);
       setActivePage(parsed.page);
+      setSelectedCategory(parsed.category);
+      setHighlightedDishId(parsed.dishId);
       window.scrollTo({ top: 0, left: 0, behavior: 'instant' as ScrollBehavior });
     };
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
 
-  // Ensure every route view begins cleanly at the very top (y = 0)
+  // Ensure route view begins at top, or scrolls to requested deep-link anchor
   useEffect(() => {
+    const targetId = initial.scrollTargetId;
+    if (targetId && typeof window !== 'undefined' && window.location.hash) {
+      const timer = window.setTimeout(() => {
+        const el = document.getElementById(targetId);
+        if (el) {
+          el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      }, 180);
+      return () => window.clearTimeout(timer);
+    }
     window.scrollTo({ top: 0, left: 0, behavior: 'instant' as ScrollBehavior });
-  }, [activePage]);
+  }, [activePage, initial.scrollTargetId]);
 
-  // Sync URL path, HTML lang, localized SEO metadata, canonical, and hreflang links
+  // Sync URL path (preserving query/hash), HTML lang, localized SEO metadata, canonical, and hreflang links
   useEffect(() => {
     const targetPath = buildPath(locale, activePage);
     if (window.location.pathname !== targetPath) {
-      window.history.replaceState(null, '', targetPath);
+      window.history.replaceState(
+        null,
+        '',
+        `${targetPath}${window.location.search}${window.location.hash}`
+      );
     }
 
     document.documentElement.lang = locale;
@@ -179,7 +257,7 @@ export default function App() {
       setMeta('meta[property="og:url"]', canonicalHref);
 
       existingAlternates.forEach((el) => el.remove());
-      const suffix = activePage === 'home' ? '' : `/${activePage}`;
+      const suffix = activePage === 'home' ? '/' : `/${activePage}/`;
       (['lt', 'en', 'ru'] as const).forEach((code) => {
         const alt = document.createElement('link');
         alt.setAttribute('rel', 'alternate');
@@ -236,13 +314,15 @@ export default function App() {
   }, []);
 
   const navigatePage = useCallback(
-    (nextPage: PageId) => {
-      const nextPath = buildPath(locale, nextPage);
+    (nextPage: PageId, nextSearch = '') => {
+      const nextUrl = `${buildPath(locale, nextPage)}${nextSearch}`;
       if (nextPage !== activePage) {
-        window.history.pushState(null, '', nextPath);
+        window.history.pushState(null, '', nextUrl);
         setActivePage(nextPage);
         const pageIndex = ['home', 'menu', 'choose-for-me', 'visit'].indexOf(nextPage);
         soundManager.playChapterEnter(nextPage, Math.max(0, pageIndex));
+      } else if (window.location.pathname + window.location.search !== nextUrl) {
+        window.history.replaceState(null, '', nextUrl);
       }
       window.scrollTo({ top: 0, left: 0, behavior: 'instant' as ScrollBehavior });
     },
@@ -252,20 +332,37 @@ export default function App() {
   const handleChangeLocale = (next: Locale) => {
     if (next === locale) return;
     setLocale(next);
-    window.history.pushState(null, '', buildPath(next, activePage));
+    window.history.pushState(
+      null,
+      '',
+      `${buildPath(next, activePage)}${window.location.search}${window.location.hash}`
+    );
   };
+
+  const handleSelectMenuCategory = useCallback(
+    (cat: MenuCategoryId | 'all') => {
+      setSelectedCategory(cat);
+      if (activePage === 'menu') {
+        const nextUrl = `${buildPath(locale, 'menu')}${cat === 'all' ? '' : `?category=${cat}`}`;
+        if (window.location.pathname + window.location.search !== nextUrl) {
+          window.history.replaceState(null, '', nextUrl);
+        }
+      }
+    },
+    [activePage, locale]
+  );
 
   const handleExploreDishInMenu = (dishId: string, cat?: MenuCategoryId) => {
     if (cat) setSelectedCategory(cat);
     else setSelectedCategory('all');
     setHighlightedDishId(dishId || undefined);
-    navigatePage('menu');
+    navigatePage('menu', cat ? `?category=${cat}` : '');
   };
 
   const handleExploreCategory = (cat: MenuCategoryId) => {
     setSelectedCategory(cat);
     setHighlightedDishId(undefined);
-    navigatePage('menu');
+    navigatePage('menu', `?category=${cat}`);
   };
 
   const handleAddCallItem = (
@@ -273,7 +370,14 @@ export default function App() {
     variantId?: string,
     extraIds: string[] = [],
     qty = 1
-  ) => {
+  ): boolean => {
+    if (isLunchOfferItem(dish)) {
+      const freshClock = getVilniusLunchState(new Date());
+      if (!freshClock.isWindowActive) {
+        return false;
+      }
+    }
+
     const variant = variantId
       ? dish.variants?.find((v) => v.id === variantId)
       : dish.variants?.[0];
@@ -305,14 +409,23 @@ export default function App() {
         },
       ];
     });
+    return true;
   };
 
   const handleUpdateCallItemQty = (lineId: string, delta: number) => {
-    setCallList((prev) =>
-      prev
-        .map((c) => (c.id === lineId ? { ...c, qty: c.qty + delta } : c))
-        .filter((c) => c.qty > 0)
-    );
+    setCallList((prev) => {
+      if (delta > 0) {
+        const target = prev.find((c) => c.id === lineId);
+        if (target && (LUNCH_OFFER_IDS as readonly string[]).includes(target.dishId)) {
+          if (!getVilniusLunchState(new Date()).isWindowActive) {
+            return prev;
+          }
+        }
+      }
+      return prev
+        .map((c) => (c.id === lineId ? { ...c, qty: Math.min(20, c.qty + delta) } : c))
+        .filter((c) => c.qty > 0);
+    });
   };
 
   const handleRemoveCallItem = (lineId: string) => {
@@ -368,6 +481,12 @@ export default function App() {
                   ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
               }}
             />
+            <LunchCampaignSection
+              locale={locale}
+              t={t}
+              onExploreLunchCategory={() => handleExploreCategory('lunch')}
+              onSelectLunchDish={(dishId) => handleExploreDishInMenu(dishId, 'lunch')}
+            />
             <HomeShowcase
               locale={locale}
               t={t}
@@ -396,7 +515,7 @@ export default function App() {
                 selectedCategory={selectedCategory}
                 highlightedDishId={highlightedDishId}
                 onClearHighlightedDish={() => setHighlightedDishId(undefined)}
-                onSelectCategory={setSelectedCategory}
+                onSelectCategory={handleSelectMenuCategory}
                 callList={callList}
                 onAddCallItem={handleAddCallItem}
                 onUpdateCallItemQty={handleUpdateCallItemQty}

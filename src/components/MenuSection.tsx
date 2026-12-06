@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import {
   Check,
+  Clock,
   Copy,
   Flame,
   Minus,
@@ -14,6 +15,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
+import { getVilniusLunchState } from '../data/business';
 import {
   ALLERGEN_ENQUIRY_POLICY,
   KEBAB_SIZE_NOTE,
@@ -29,6 +31,7 @@ import {
   calculateUnitWithExtrasCents,
   formatCents,
   getDishReviews,
+  isLunchOfferItem,
 } from '../data/menu';
 import {
   getCategoryImage,
@@ -56,7 +59,7 @@ interface MenuSectionProps {
     variantId?: string,
     extraIds?: string[],
     qty?: number
-  ) => void;
+  ) => boolean | void;
   onUpdateCallItemQty: (lineId: string, delta: number) => void;
   onRemoveCallItem: (lineId: string) => void;
   onClearCallList: () => void;
@@ -110,8 +113,18 @@ export const MenuSection: React.FC<MenuSectionProps> = ({
   const [callDrawerOpen, setCallDrawerOpen] = useState(false);
   const [copiedList, setCopiedList] = useState(false);
   const [justAddedToast, setJustAddedToast] = useState<string | null>(null);
+  const [vilniusClock, setVilniusClock] = useState(() => getVilniusLunchState());
+  const [cardLunchSides, setCardLunchSides] = useState<Record<string, string | undefined>>({});
+  const [lunchBlockedNotice, setLunchBlockedNotice] = useState<string | null>(null);
 
   const toastTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      setVilniusClock(getVilniusLunchState());
+    }, 30_000);
+    return () => window.clearInterval(id);
+  }, []);
 
   // Open detail modal automatically if navigated here with a specific highlightedDishId
   useEffect(() => {
@@ -155,19 +168,47 @@ export const MenuSection: React.FC<MenuSectionProps> = ({
     }, 1800);
   };
 
+  const verifyLunchOrderingWindow = (item: MenuItem): boolean => {
+    if (!isLunchOfferItem(item)) return true;
+    const freshClock = getVilniusLunchState(new Date());
+    setVilniusClock(freshClock);
+    if (!freshClock.isWindowActive) {
+      setLunchBlockedNotice(t.lunchCampaign.inactiveOrderNotice);
+      return false;
+    }
+    setLunchBlockedNotice(null);
+    return true;
+  };
+
   const openDishModal = (item: MenuItem, preselectedVariantId?: string) => {
     soundManager.playClick();
+    setLunchBlockedNotice(null);
     setActiveModalDish(item);
-    setModalVariantId(preselectedVariantId || item.variants?.[0]?.id);
+    if (isLunchOfferItem(item)) {
+      setModalVariantId(preselectedVariantId || cardLunchSides[item.id] || undefined);
+    } else {
+      setModalVariantId(preselectedVariantId || item.variants?.[0]?.id);
+    }
     setModalExtras([]);
     setModalQty(1);
   };
 
   const handleQuickAdd = (item: MenuItem, variantId?: string, e?: React.MouseEvent) => {
     if (e) e.stopPropagation();
+    if (!verifyLunchOrderingWindow(item)) {
+      return;
+    }
+    const resolvedVariantId = variantId || (isLunchOfferItem(item) ? cardLunchSides[item.id] : item.variants?.[0]?.id);
+    if (isLunchOfferItem(item) && !resolvedVariantId) {
+      openDishModal(item);
+      return;
+    }
+    const added = onAddCallItem(item, resolvedVariantId, [], 1);
+    if (added === false) {
+      setLunchBlockedNotice(t.lunchCampaign.inactiveOrderNotice);
+      return;
+    }
     soundManager.playConfirm();
-    const resolvedVariantId = variantId || item.variants?.[0]?.id;
-    onAddCallItem(item, resolvedVariantId, [], 1);
     const variantObj = resolvedVariantId
       ? item.variants?.find((v) => v.id === resolvedVariantId)
       : undefined;
@@ -243,14 +284,22 @@ export const MenuSection: React.FC<MenuSectionProps> = ({
       name: dish?.name[locale] || entry.dishId,
       variantLabel: variant?.label[locale],
       extraNames,
+      isLunch: dish ? isLunchOfferItem(dish) : false,
     };
   };
 
   const handleCopyCallList = async () => {
     const lines = callList.map((c) => {
-      const { name, variantLabel, extraNames } = resolveCallItemDisplay(c);
+      const { name, variantLabel, extraNames, isLunch } = resolveCallItemDisplay(c);
       const extrasStr = extraNames.length > 0 ? ` + ${extraNames.join(', ')}` : '';
-      return `${c.qty}x ${name}${variantLabel ? ` (${variantLabel})` : ''}${extrasStr} — ${formatCents(
+      const lunchDetails = isLunch
+        ? ` (${t.lunchCampaign.summarySoupLine}${
+            variantLabel ? `, ${t.lunchCampaign.summarySideLabel}: ${variantLabel}` : ''
+          })`
+        : variantLabel
+        ? ` (${variantLabel})`
+        : '';
+      return `${c.qty}x ${name}${lunchDetails}${extrasStr} — ${formatCents(
         calculateLineTotalCents(c.unitWithExtrasCents, c.qty)
       )}`;
     });
@@ -993,18 +1042,230 @@ export const MenuSection: React.FC<MenuSectionProps> = ({
     );
   };
 
+  /** Category 0: PIETŲ PASIŪLYMAI (Mon–Fri 11:00–15:00 Europe/Vilnius — 16:9 food photography + side selector) */
+  const renderLunchSection = (title: string, subtitle: string, items: MenuItem[]) => (
+    <div id="menu-lunch-offers" className="max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-16 pt-12 sm:pt-16">
+      <div className="mb-8 flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-5 border-b border-[#191B1A]/12">
+        <div className="space-y-2">
+          <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1 text-[11px] font-bold uppercase tracking-[0.16em] text-[#672938]">
+            <span>{t.lunchCampaign.eyebrow}</span>
+            <span aria-hidden="true" className="text-[#191B1A]/30">
+              ·
+            </span>
+            <span className="tabular-nums">{t.lunchCampaign.schedule}</span>
+          </div>
+          <h3 className="font-display text-3xl sm:text-5xl text-[#672938] leading-none text-balance">
+            {title}
+          </h3>
+          <p className="text-xs sm:text-sm text-[#191B1A]/70 max-w-2xl">
+            {subtitle}
+          </p>
+        </div>
+
+        <p
+          className={`text-xs font-medium tabular-nums self-start lg:self-end shrink-0 ${
+            vilniusClock.isWindowActive ? 'text-[#672938] font-bold' : 'text-[#191B1A]/65'
+          }`}
+        >
+          {vilniusClock.isWindowActive
+            ? t.lunchCampaign.activeStatus
+            : t.lunchCampaign.inactiveStatus}
+          {vilniusClock.vilniusTimeLabel ? ` · ${vilniusClock.vilniusTimeLabel}` : ''}
+        </p>
+      </div>
+
+      {/* Quiet Availability Line Outside Mon–Fri 11:00–15:00 Vilnius Time */}
+      {!vilniusClock.isWindowActive && (
+        <p
+          role="status"
+          className="mb-7 pb-3.5 border-b border-[#191B1A]/10 text-xs sm:text-sm text-[#191B1A]/72"
+        >
+          {t.lunchCampaign.inactiveOrderNotice}
+        </p>
+      )}
+
+      {lunchBlockedNotice && vilniusClock.isWindowActive && (
+        <p
+          role="status"
+          className="mb-7 pb-3.5 border-b border-[#672938]/25 text-xs sm:text-sm text-[#672938] font-medium"
+        >
+          {lunchBlockedNotice}
+        </p>
+      )}
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-8">
+        {items.map((item, idx) => {
+          const asset = getProductImage(item.id);
+          const webp = asset ? getResponsiveMenuWebp(asset.src) : undefined;
+          const totalInOrder = getDishTotalQty(item.id);
+          const selectedSideId = cardLunchSides[item.id];
+          const sideQty = selectedSideId ? getVariantQtyInOrder(item.id, selectedSideId) : 0;
+
+          return (
+            <article
+              key={item.id}
+              onClick={() => openDishModal(item, selectedSideId)}
+              className="group flex flex-col rounded-2xl overflow-hidden bg-[#FAF5EB] border border-[#191B1A]/10 hover:border-[#672938]/40 transition-colors duration-200 cursor-pointer"
+            >
+              {asset && (
+                <div className="relative aspect-[16/9] w-full overflow-hidden bg-[#EAE0CE]">
+                  <picture>
+                    {webp && (
+                      <source
+                        type="image/webp"
+                        srcSet={webp.webpSrcSet}
+                        sizes="(min-width: 768px) 46vw, 100vw"
+                      />
+                    )}
+                    <img
+                      src={asset.src}
+                      alt={asset.alt[locale]}
+                      width={840}
+                      height={473}
+                      loading={selectedCategory === 'lunch' && idx < 2 ? 'eager' : 'lazy'}
+                      decoding="async"
+                      className="w-full h-full object-cover object-center transition-transform duration-500 group-hover:scale-[1.02]"
+                    />
+                  </picture>
+                  {totalInOrder > 0 && (
+                    <span className="absolute top-3 right-3 inline-flex items-center justify-center min-w-[26px] h-[26px] px-2 rounded-full bg-[#672938] text-[#F3EADA] text-xs font-bold tabular-nums shadow-sm">
+                      {totalInOrder}
+                    </span>
+                  )}
+                </div>
+              )}
+
+              <div className="flex-1 p-6 sm:p-7 flex flex-col justify-between gap-5">
+                <div className="space-y-2">
+                  <div className="flex items-baseline justify-between gap-4">
+                    <h4 className="font-display text-xl sm:text-[22px] tracking-[-0.02em] text-[#191B1A] leading-snug group-hover:text-[#672938] transition-colors">
+                      {item.name[locale]}
+                    </h4>
+                    <span className="font-display text-xl sm:text-[22px] tracking-[-0.02em] text-[#672938] tabular-nums shrink-0">
+                      {formatCents(item.basePriceCents)}
+                    </span>
+                  </div>
+                  <p className="text-xs sm:text-sm text-[#191B1A]/74 leading-relaxed line-clamp-2">
+                    {item.description[locale]}
+                  </p>
+                  <p className="text-xs font-medium text-[#672938]">
+                    {t.lunchCampaign.soupIncludedBadge} · {t.lunchCampaign.sideIncludedNote}
+                  </p>
+                </div>
+
+                {/* Required Side Choice + Ordering Action */}
+                <div
+                  onClick={(e) => e.stopPropagation()}
+                  className="pt-4 border-t border-[#191B1A]/10 space-y-3"
+                >
+                  <span className="block text-[11px] font-bold uppercase tracking-[0.1em] text-[#191B1A]/58">
+                    {t.lunchCampaign.chooseSidePrompt}
+                  </span>
+
+                  {item.variants && item.variants.length > 0 && (
+                    <div
+                      role="radiogroup"
+                      aria-label={t.lunchCampaign.chooseSidePrompt}
+                      className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-[#F3EADA] border border-[#191B1A]/10"
+                    >
+                      {item.variants.map((variant) => {
+                        const isSelected = selectedSideId === variant.id;
+                        const variantQty = getVariantQtyInOrder(item.id, variant.id);
+                        return (
+                          <button
+                            key={variant.id}
+                            type="button"
+                            role="radio"
+                            aria-checked={isSelected}
+                            onClick={() => {
+                              soundManager.playTick();
+                              setCardLunchSides((prev) => ({
+                                ...prev,
+                                [item.id]: variant.id,
+                              }));
+                            }}
+                            className={`min-h-[40px] px-3 py-2 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition-colors duration-150 cursor-pointer ${
+                              isSelected
+                                ? 'bg-[#672938] text-[#F3EADA]'
+                                : 'text-[#191B1A]/80 hover:text-[#672938]'
+                            }`}
+                          >
+                            <span className="truncate">{variant.label[locale]}</span>
+                            {variantQty > 0 && (
+                              <span
+                                className={`text-[11px] font-bold tabular-nums shrink-0 ${
+                                  isSelected ? 'text-[#F3EADA]/90' : 'text-[#672938]'
+                                }`}
+                              >
+                                ×{variantQty}
+                              </span>
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+
+                  <div className="flex items-center justify-between gap-3 pt-1">
+                    <button
+                      type="button"
+                      onClick={() => openDishModal(item, selectedSideId)}
+                      className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.1em] text-[#191B1A]/58 hover:text-[#672938] transition-colors cursor-pointer"
+                    >
+                      <SlidersHorizontal className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>{labels.customize}</span>
+                    </button>
+
+                    {!vilniusClock.isWindowActive ? (
+                      <span className="text-[11px] font-bold uppercase tracking-[0.1em] text-[#191B1A]/48 tabular-nums">
+                        {t.lunchCampaign.schedule}
+                      </span>
+                    ) : !selectedSideId ? (
+                      <button
+                        type="button"
+                        onClick={() => openDishModal(item)}
+                        className="px-4 py-2 rounded-full border border-[#672938]/40 text-[#672938] text-[11px] font-bold uppercase tracking-[0.09em] hover:bg-[#672938] hover:text-[#F3EADA] hover:border-[#672938] transition-all cursor-pointer"
+                      >
+                        {t.lunchCampaign.ctaChooseMeal}
+                      </button>
+                    ) : sideQty > 0 ? (
+                      renderQuickAction(item, selectedSideId, false, false)
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={(e) => handleQuickAdd(item, selectedSideId, e)}
+                        className="px-4 py-2 rounded-full bg-[#672938] text-[#F3EADA] text-[11px] font-bold uppercase tracking-[0.09em] hover:bg-[#4f1d29] active:scale-[0.97] transition-all cursor-pointer tabular-nums"
+                      >
+                        {labels.addBtn} · {formatCents(item.basePriceCents)}
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </article>
+          );
+        })}
+      </div>
+    </div>
+  );
+
   // Separate compact bottom categories (Soups, Drinks, Extras) when viewing 'all' so they sit cleanly side-by-side
   const compactCategoryIds = new Set<MenuCategoryId>(['soups', 'drinks', 'extras']);
   const mainGroups = groupedCategories.filter((g) => !compactCategoryIds.has(g.id));
   const compactGroups = groupedCategories.filter((g) => compactCategoryIds.has(g.id));
 
   // Modal computed values
-  const modalActiveVariant = activeModalDish?.variants?.find((v) => v.id === modalVariantId) || activeModalDish?.variants?.[0];
+  const isModalLunchItem = activeModalDish ? isLunchOfferItem(activeModalDish) : false;
+  const modalActiveVariant = isModalLunchItem
+    ? activeModalDish?.variants?.find((v) => v.id === modalVariantId)
+    : activeModalDish?.variants?.find((v) => v.id === modalVariantId) ||
+      activeModalDish?.variants?.[0];
   const modalUnitCents = activeModalDish
     ? calculateUnitWithExtrasCents(activeModalDish, modalActiveVariant?.id, modalExtras)
     : 0;
   const modalLineTotalCents = calculateLineTotalCents(modalUnitCents, modalQty);
   const modalAsset = activeModalDish ? getProductImage(activeModalDish.id) : undefined;
+  const modalWebp = modalAsset ? getResponsiveMenuWebp(modalAsset.src) : undefined;
   const modalIsolated = activeModalDish ? getIsolatedProductImage(activeModalDish.id) : undefined;
   const modalSuggestedExtras = useMemo(() => {
     if (!activeModalDish?.suggestedExtraIds?.length) return [];
@@ -1014,6 +1275,8 @@ export const MenuSection: React.FC<MenuSectionProps> = ({
       .filter((m): m is MenuItem => Boolean(m));
   }, [activeModalDish]);
   const modalReviews = activeModalDish ? getDishReviews(activeModalDish.id) : [];
+  const modalLunchSideRequiredMissing = isModalLunchItem && !modalActiveVariant;
+  const modalLunchOutsideWindow = isModalLunchItem && !vilniusClock.isWindowActive;
 
   // For Kebab modal: split Meat + Size controls for maximum simplicity
   const isModalKebabWithMeat =
@@ -1116,9 +1379,13 @@ export const MenuSection: React.FC<MenuSectionProps> = ({
           {/* Opening Section: Most Ordered (shown first when browsing the full menu) */}
           {selectedCategory === 'all' && !searchQuery.trim() && renderMostOrderedSection()}
 
-          {/* Main Visual Categories: Kebabai, Šašlikai ir grilis, Picos, Lėkštės, Užkandžiai */}
+          {/* Main Visual Categories: Pietų pasiūlymai, Kebabai, Šašlikai ir grilis, Picos, Lėkštės, Užkandžiai */}
           {mainGroups.map((group) =>
-            group.id === 'charcoal' ? (
+            group.id === 'lunch' ? (
+              <div key={group.id}>
+                {renderLunchSection(group.label[locale], group.subtitle[locale], group.items)}
+              </div>
+            ) : group.id === 'charcoal' ? (
               <div key={group.id} className="my-12 sm:my-16">
                 {renderCharcoalSection(group.label[locale], group.subtitle[locale], group.items)}
               </div>
@@ -1206,6 +1473,7 @@ export const MenuSection: React.FC<MenuSectionProps> = ({
                 type="button"
                 onClick={() => {
                   soundManager.playClick();
+                  setVilniusClock(getVilniusLunchState(new Date()));
                   setCallDrawerOpen(true);
                 }}
                 className="flex-1 flex items-center gap-3 text-left cursor-pointer min-w-0"
@@ -1227,6 +1495,7 @@ export const MenuSection: React.FC<MenuSectionProps> = ({
                 type="button"
                 onClick={() => {
                   soundManager.playClick();
+                  setVilniusClock(getVilniusLunchState(new Date()));
                   setCallDrawerOpen(true);
                 }}
                 className="px-4 py-2.5 rounded-full bg-[#672938] text-[#F3EADA] text-xs font-bold uppercase tracking-[0.09em] hover:bg-[#7d3345] active:scale-[0.97] transition-all cursor-pointer whitespace-nowrap"
@@ -1291,12 +1560,27 @@ export const MenuSection: React.FC<MenuSectionProps> = ({
                   </div>
                 </div>
               ) : modalAsset ? (
-                <div className="aspect-[16/10] w-full bg-[#191B1A] overflow-hidden">
-                  <img
-                    src={modalAsset.src}
-                    alt={modalAsset.alt[locale]}
-                    className="w-full h-full object-cover object-center"
-                  />
+                <div
+                  className={`${
+                    isModalLunchItem ? 'aspect-[16/9]' : 'aspect-[16/10]'
+                  } w-full bg-[#191B1A] overflow-hidden`}
+                >
+                  <picture>
+                    {modalWebp && (
+                      <source
+                        type="image/webp"
+                        srcSet={modalWebp.webpSrcSet}
+                        sizes="(min-width: 640px) 576px, 100vw"
+                      />
+                    )}
+                    <img
+                      src={modalAsset.src}
+                      alt={modalAsset.alt[locale]}
+                      width={840}
+                      height={isModalLunchItem ? 473 : 525}
+                      className="w-full h-full object-cover object-center"
+                    />
+                  </picture>
                 </div>
               ) : (
                 <div className="bg-[#672938] text-[#F3EADA] px-6 pt-7 pb-5">
@@ -1390,30 +1674,47 @@ export const MenuSection: React.FC<MenuSectionProps> = ({
                     </div>
                   </div>
                 ) : activeModalDish.variants && activeModalDish.variants.length > 1 ? (
-                  <div className="space-y-2 pt-2 border-t border-[#191B1A]/10">
+                  <div className="space-y-2.5 pt-2 border-t border-[#191B1A]/10">
+                    {isModalLunchItem && (
+                      <p className="text-[11px] font-medium text-[#672938]">
+                        {t.lunchCampaign.soupIncludedBadge} · {t.lunchCampaign.sideIncludedNote}
+                      </p>
+                    )}
                     <span className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#191B1A]/60 block">
-                      {t.menuSection.variantsLabel}
+                      {isModalLunchItem ? t.lunchCampaign.chooseSidePrompt : t.menuSection.variantsLabel}
                     </span>
-                    <div className="grid grid-cols-2 gap-2.5">
+                    <div
+                      role={isModalLunchItem ? 'radiogroup' : undefined}
+                      aria-label={isModalLunchItem ? t.lunchCampaign.chooseSidePrompt : undefined}
+                      className="grid grid-cols-2 gap-2.5"
+                    >
                       {activeModalDish.variants.map((variant) => {
                         const selected = variant.id === modalActiveVariant?.id;
                         return (
                           <button
                             key={variant.id}
                             type="button"
+                            role={isModalLunchItem ? 'radio' : undefined}
+                            aria-checked={isModalLunchItem ? selected : undefined}
                             onClick={() => {
                               soundManager.playTick();
                               setModalVariantId(variant.id);
+                              if (isModalLunchItem) {
+                                setCardLunchSides((prev) => ({
+                                  ...prev,
+                                  [activeModalDish.id]: variant.id,
+                                }));
+                              }
                             }}
-                            className={`px-4 py-2.5 rounded-2xl text-xs font-bold flex items-center justify-between gap-2 border transition-all cursor-pointer ${
+                            className={`px-4 py-2.5 rounded-xl text-xs font-bold flex items-center justify-between gap-2 border transition-colors cursor-pointer ${
                               selected
-                                ? 'bg-[#672938] text-[#F3EADA] border-[#672938] shadow-sm'
+                                ? 'bg-[#672938] text-[#F3EADA] border-[#672938]'
                                 : 'bg-[#FAF5EB] text-[#191B1A] border-[#191B1A]/15 hover:border-[#672938]/40'
                             }`}
                           >
                             <span className="truncate">{variant.label[locale]}</span>
-                            <span className="tabular-nums shrink-0">
-                              {formatCents(variant.priceCents)}
+                            <span className="tabular-nums shrink-0 opacity-85">
+                              {isModalLunchItem ? formatCents(0) : formatCents(variant.priceCents)}
                             </span>
                           </button>
                         );
@@ -1466,17 +1767,38 @@ export const MenuSection: React.FC<MenuSectionProps> = ({
                   </div>
                 )}
 
+                {/* Availability Notice Inside Lunch Modal When Outside Window */}
+                {modalLunchOutsideWindow && (
+                  <p
+                    role="status"
+                    className="py-2.5 border-t border-b border-[#672938]/18 text-xs text-[#672938] font-medium flex items-center gap-2"
+                  >
+                    <Clock className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                    <span>{t.lunchCampaign.inactiveOrderNotice}</span>
+                  </p>
+                )}
+
+                {lunchBlockedNotice && isModalLunchItem && !modalLunchOutsideWindow && (
+                  <p
+                    role="status"
+                    className="py-2.5 border-t border-b border-[#672938]/18 text-xs text-[#672938] font-medium"
+                  >
+                    {lunchBlockedNotice}
+                  </p>
+                )}
+
                 {/* Quantity + Primary Add CTA */}
                 <div className="pt-3 border-t border-[#191B1A]/12 flex items-center gap-3">
                   <div className="inline-flex items-center rounded-full bg-[#FAF5EB] border border-[#191B1A]/15">
                     <button
                       type="button"
                       aria-label="Decrease quantity"
+                      disabled={modalLunchOutsideWindow}
                       onClick={() => {
                         soundManager.playTick();
                         setModalQty((q) => Math.max(1, q - 1));
                       }}
-                      className="w-10 h-11 rounded-l-full flex items-center justify-center hover:text-[#672938] cursor-pointer"
+                      className="w-10 h-11 rounded-l-full flex items-center justify-center hover:text-[#672938] disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
                     >
                       <Minus className="w-4 h-4" />
                     </button>
@@ -1486,11 +1808,12 @@ export const MenuSection: React.FC<MenuSectionProps> = ({
                     <button
                       type="button"
                       aria-label="Increase quantity"
+                      disabled={modalLunchOutsideWindow}
                       onClick={() => {
                         soundManager.playTick();
                         setModalQty((q) => Math.min(20, q + 1));
                       }}
-                      className="w-10 h-11 rounded-r-full flex items-center justify-center hover:text-[#672938] cursor-pointer"
+                      className="w-10 h-11 rounded-r-full flex items-center justify-center hover:text-[#672938] disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
                     >
                       <Plus className="w-4 h-4" />
                     </button>
@@ -1498,20 +1821,43 @@ export const MenuSection: React.FC<MenuSectionProps> = ({
 
                   <button
                     type="button"
+                    disabled={modalLunchOutsideWindow || modalLunchSideRequiredMissing}
                     onClick={() => {
-                      soundManager.playConfirm();
-                      onAddCallItem(
+                      if (!verifyLunchOrderingWindow(activeModalDish)) {
+                        return;
+                      }
+                      if (isModalLunchItem && !modalActiveVariant) {
+                        return;
+                      }
+                      const added = onAddCallItem(
                         activeModalDish,
                         modalActiveVariant?.id,
                         modalExtras,
                         modalQty
                       );
-                      showAddedFeedback(activeModalDish.name[locale]);
+                      if (added === false) {
+                        setLunchBlockedNotice(t.lunchCampaign.inactiveOrderNotice);
+                        return;
+                      }
+                      soundManager.playConfirm();
+                      const sideSuffix =
+                        isModalLunchItem && modalActiveVariant
+                          ? ` (${modalActiveVariant.label[locale]})`
+                          : '';
+                      showAddedFeedback(`${activeModalDish.name[locale]}${sideSuffix}`);
                       setActiveModalDish(null);
                     }}
-                    className="flex-1 h-11 px-5 rounded-full bg-[#672938] text-[#F3EADA] text-xs sm:text-sm font-bold uppercase tracking-[0.09em] hover:bg-[#4f1d29] active:scale-[0.98] transition-all cursor-pointer tabular-nums shadow-md"
+                    className={`flex-1 h-11 px-5 rounded-full text-xs sm:text-sm font-bold uppercase tracking-[0.09em] transition-all tabular-nums shadow-md ${
+                      modalLunchOutsideWindow || modalLunchSideRequiredMissing
+                        ? 'bg-[#191B1A]/15 text-[#191B1A]/50 cursor-not-allowed shadow-none'
+                        : 'bg-[#672938] text-[#F3EADA] hover:bg-[#4f1d29] active:scale-[0.98] cursor-pointer'
+                    }`}
                   >
-                    {labels.addBtn} · {formatCents(modalLineTotalCents)}
+                    {modalLunchOutsideWindow
+                      ? t.lunchCampaign.schedule
+                      : modalLunchSideRequiredMissing
+                      ? t.lunchCampaign.selectSideFirst
+                      : `${labels.addBtn} · ${formatCents(modalLineTotalCents)}`}
                   </button>
                 </div>
 
@@ -1614,7 +1960,7 @@ export const MenuSection: React.FC<MenuSectionProps> = ({
 
               <div className="flex-1 overflow-y-auto px-6 divide-y divide-[#F3EADA]/12">
                 {callList.map((entry) => {
-                  const { name, variantLabel, extraNames } = resolveCallItemDisplay(entry);
+                  const { name, variantLabel, extraNames, isLunch } = resolveCallItemDisplay(entry);
                   const lineTotalCents = calculateLineTotalCents(
                     entry.unitWithExtrasCents,
                     entry.qty
@@ -1626,9 +1972,14 @@ export const MenuSection: React.FC<MenuSectionProps> = ({
                     >
                       <div className="min-w-0 flex-1">
                         <span className="font-bold text-[#F3EADA] block truncate">{name}</span>
+                        {isLunch && (
+                          <span className="text-xs text-[#C98B54] block font-medium">
+                            {t.lunchCampaign.summarySoupLine}
+                          </span>
+                        )}
                         {variantLabel && (
-                          <span className="text-xs text-[#F3EADA]/65 block">
-                            {variantLabel}
+                          <span className="text-xs text-[#F3EADA]/70 block">
+                            {isLunch ? `${t.lunchCampaign.summarySideLabel}: ${variantLabel}` : variantLabel}
                           </span>
                         )}
                         {extraNames.length > 0 && (
@@ -1654,7 +2005,13 @@ export const MenuSection: React.FC<MenuSectionProps> = ({
                           <button
                             type="button"
                             aria-label="Increase order item quantity"
-                            onClick={() => onUpdateCallItemQty(entry.id, 1)}
+                            onClick={() => {
+                              const dishObj = MENU_ITEMS.find((m) => m.id === entry.dishId);
+                              if (dishObj && !verifyLunchOrderingWindow(dishObj)) {
+                                return;
+                              }
+                              onUpdateCallItemQty(entry.id, 1);
+                            }}
                             className="w-7 h-7 rounded-r-full flex items-center justify-center hover:text-[#C98B54] cursor-pointer"
                           >
                             <Plus className="w-3 h-3" />
@@ -1679,6 +2036,19 @@ export const MenuSection: React.FC<MenuSectionProps> = ({
               </div>
 
               <div className="shrink-0 px-6 pb-6 pt-4 border-t border-[#F3EADA]/18 bg-[#191B1A] space-y-3.5">
+                {!vilniusClock.isWindowActive &&
+                  callList.some((c) => {
+                    const d = MENU_ITEMS.find((m) => m.id === c.dishId);
+                    return d ? isLunchOfferItem(d) : false;
+                  }) && (
+                    <div
+                      role="status"
+                      className="rounded-2xl bg-[#F3EADA]/[0.07] border border-[#C98B54]/30 px-3.5 py-2.5 text-xs text-[#F3EADA]/85 flex items-center gap-2"
+                    >
+                      <Clock className="w-3.5 h-3.5 text-[#C98B54] shrink-0" aria-hidden="true" />
+                      <span>{t.lunchCampaign.inactiveOrderNotice}</span>
+                    </div>
+                  )}
                 <div className="flex items-baseline justify-between gap-4">
                   <span className="text-sm font-bold text-[#F3EADA]">
                     {t.menuSection.totalLabel}:

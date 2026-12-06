@@ -52,13 +52,13 @@ export const LUNCH_PROMOTION_CONFIG: LunchPromotionConfig = {
   activeDays: [1, 2, 3, 4, 5],
   startHour: 11,
   startMinute: 0,
-  endHour: 16,
+  endHour: 15,
   endMinute: 0,
   recommendedDishIds: [
-    'vistienos-saslikas',
-    'sultono-kebabas',
-    'kebabas-lekstaje',
-    'dienos-sriuba',
+    'pietus-kijevo-kotletas',
+    'pietus-kepta-vistiena',
+    'pietus-jautienos-liulia',
+    'pietus-troskinta-jautiena',
   ],
 };
 

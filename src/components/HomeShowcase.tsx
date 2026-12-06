@@ -288,7 +288,7 @@ export const HomeShowcase: React.FC<HomeShowcaseProps> = ({
               return (
                 <React.Fragment key={item.page}>
                   <motion.a
-                    href={`/${locale}/${item.page}`}
+                    href={`/${locale}/${item.page}/`}
                     initial={prefersReduced ? false : { opacity: 0, y: 18 }}
                     whileInView={{ opacity: 1, y: 0 }}
                     viewport={{ once: true, amount: 0.16 }}
@@ -329,6 +329,10 @@ export const HomeShowcase: React.FC<HomeShowcaseProps> = ({
                           src={item.previewImg}
                           alt=""
                           aria-hidden="true"
+                          width={112}
+                          height={75}
+                          loading="lazy"
+                          decoding="async"
                           className={`hidden lg:block w-28 aspect-[3/2] ${
                             item.previewImg.endsWith('.webp')
                               ? 'object-contain drop-shadow-[0_10px_14px_rgba(25,27,26,0.28)]'

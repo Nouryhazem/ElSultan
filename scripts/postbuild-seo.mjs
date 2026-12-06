@@ -141,14 +141,14 @@ function escapeHtml(str) {
 }
 
 function routePath(locale, page) {
-  return page === 'home' ? `/${locale}` : `/${locale}/${page}`;
+  return page === 'home' ? `/${locale}/` : `/${locale}/${page}/`;
 }
 
 function buildPageHtml(locale, page) {
   const localeData = ROUTE_META[locale];
   const meta = localeData.pages[page];
   const pathStr = routePath(locale, page);
-  const pageSuffix = page === 'home' ? '' : `/${page}`;
+  const pageSuffix = page === 'home' ? '/' : `/${page}/`;
 
   let html = baseTemplate;
   html = html.replace(/<html lang="[^"]*"/, `<html lang="${locale}"`);
@@ -214,10 +214,10 @@ function buildPageHtml(locale, page) {
         <p>Ūmėdžių g. 2, Vilnius · +370 628 23001 · elsultankebabai@gmail.com</p>
         <p>Mon–Thu &amp; Sun: 10:00–21:00 · Fri–Sat: 10:00–22:00</p>
         <nav>
-          <a href="/${locale}">Home</a> ·
-          <a href="/${locale}/menu">Menu</a> ·
-          <a href="/${locale}/choose-for-me">Choose for Me</a> ·
-          <a href="/${locale}/visit">Visit</a>
+          <a href="/${locale}/">Home</a> ·
+          <a href="/${locale}/menu/">Menu</a> ·
+          <a href="/${locale}/choose-for-me/">Choose for Me</a> ·
+          <a href="/${locale}/visit/">Visit</a>
         </nav>
       </main>
     </noscript>`;
@@ -254,7 +254,7 @@ if (allowIndexing && siteUrl) {
 
   const urlBlocks = [];
   for (const page of PAGES) {
-    const pageSuffix = page === 'home' ? '' : `/${page}`;
+    const pageSuffix = page === 'home' ? '/' : `/${page}/`;
     for (const locale of LOCALES) {
       const loc = `${siteUrl}/${locale}${pageSuffix}`;
       const alternates = [

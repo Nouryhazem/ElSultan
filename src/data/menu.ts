@@ -8,6 +8,7 @@ export type Locale = 'lt' | 'en' | 'ru';
 export type OrderingChannel = 'dine_in' | 'phone' | 'wolt' | 'bolt';
 
 export type MenuCategoryId =
+  | 'lunch'
   | 'kebabs'
   | 'charcoal'
   | 'pizza'
@@ -16,6 +17,17 @@ export type MenuCategoryId =
   | 'soups'
   | 'drinks'
   | 'extras';
+
+export const LUNCH_OFFER_IDS = [
+  'pietus-kijevo-kotletas',
+  'pietus-kepta-vistiena',
+  'pietus-jautienos-liulia',
+  'pietus-troskinta-jautiena',
+] as const;
+
+export function isLunchOfferItem(item: Pick<MenuItem, 'id' | 'category'>): boolean {
+  return item.category === 'lunch' || (LUNCH_OFFER_IDS as readonly string[]).includes(item.id);
+}
 
 export interface LocalizedText {
   lt: string;
@@ -170,6 +182,19 @@ export const MENU_CATEGORIES: Array<{
   subtitle: LocalizedText;
 }> = [
   {
+    id: 'lunch',
+    label: {
+      lt: 'Pietų pasiūlymai',
+      en: 'Lunch Offers',
+      ru: 'Обеденные предложения',
+    },
+    subtitle: {
+      lt: 'I–V · 11:00–15:00 · Pagrindinis patiekalas, sriuba ir egiptietiški ryžiai arba bulvės',
+      en: 'Mon–Fri · 11 AM–3 PM · Main course, soup, and Egyptian rice or potatoes',
+      ru: 'Пн–Пт · 11:00–15:00 · Основное блюдо, суп и египетский рис или картофель',
+    },
+  },
+  {
     id: 'kebabs',
     label: { lt: 'Kebabai', en: 'Kebabs', ru: 'Кебабы' },
     subtitle: {
@@ -285,7 +310,175 @@ const PIZZA_VARIANTS = (protein?: 'chicken' | 'beef' | 'vegetarian'): MenuVarian
   },
 ];
 
+const LUNCH_SIDE_VARIANTS = (
+  priceCents: number,
+  protein: 'chicken' | 'beef'
+): MenuVariant[] => [
+  {
+    id: 'egyptian-rice',
+    label: {
+      lt: 'Egiptietiški ryžiai',
+      en: 'Egyptian rice',
+      ru: 'Египетский рис',
+    },
+    priceCents,
+    protein,
+  },
+  {
+    id: 'potatoes',
+    label: {
+      lt: 'Bulvės',
+      en: 'Potatoes',
+      ru: 'Картофель',
+    },
+    priceCents,
+    protein,
+  },
+];
+
 const RAW_MENU_ITEMS: MenuItem[] = [
+  // 0. PIETŲ PASIŪLYMAI (4 weekday lunch combos, Mon–Fri 11:00–15:00 Europe/Vilnius)
+  {
+    id: 'pietus-kijevo-kotletas',
+    category: 'lunch',
+    available: true,
+    name: {
+      lt: 'Kijevo kotletas + sriuba',
+      en: 'Chicken Kiev + soup',
+      ru: 'Котлета по-киевски + суп',
+    },
+    description: {
+      lt: 'Kijevo kotletas, šilta sriuba su citrina, šviežių daržovių salotos, padažas ir pasirinktas garnyras: egiptietiški ryžiai arba bulvės.',
+      en: 'Chicken Kiev, warm soup with lemon, fresh vegetable salad, sauce, and your choice of Egyptian rice or potatoes.',
+      ru: 'Котлета по-киевски, тёплый суп с лимоном, свежий овощной салат, соус и гарнир на выбор: египетский рис или картофель.',
+    },
+    ingredients: {
+      lt: 'Kijevo kotletas, sriuba su citrina, daržovių salotos, padažas, egiptietiški ryžiai arba bulvės',
+      en: 'Chicken Kiev, soup with lemon, fresh salad, sauce, Egyptian rice or potatoes',
+      ru: 'Котлета по-киевски, суп с лимоном, овощной салат, соус, египетский рис или картофель',
+    },
+    portionNote: {
+      lt: 'I–V · 11:00–15:00 · Sriuba ir garnyras įskaičiuoti',
+      en: 'Mon–Fri · 11 AM–3 PM · Soup and side included',
+      ru: 'Пн–Пт · 11:00–15:00 · Суп и гарнир включены',
+    },
+    basePriceCents: 1000,
+    variants: LUNCH_SIDE_VARIANTS(1000, 'chicken'),
+    channels: ['dine_in', 'phone'],
+    dietary: { noBreadOption: true },
+    recommendationMeta: {
+      appetite: ['satisfying', 'very_hungry'],
+      occasion: ['sit_down'],
+      proteins: ['chicken'],
+      featured: true,
+    },
+  },
+  {
+    id: 'pietus-kepta-vistiena',
+    category: 'lunch',
+    available: true,
+    name: {
+      lt: 'Kepta vištiena + sriuba',
+      en: 'Grilled chicken + soup',
+      ru: 'Жареная курица + суп',
+    },
+    description: {
+      lt: 'Kepta vištiena, šilta sriuba su citrina, šviežių daržovių salotos, padažas ir pasirinktas garnyras: egiptietiški ryžiai arba bulvės.',
+      en: 'Grilled chicken, warm soup with lemon, fresh vegetable salad, sauce, and your choice of Egyptian rice or potatoes.',
+      ru: 'Жареная курица, тёплый суп с лимоном, свежий овощной салат, соус и гарнир на выбор: египетский рис или картофель.',
+    },
+    ingredients: {
+      lt: 'Kepta vištiena, sriuba su citrina, daržovių salotos, padažas, egiptietiški ryžiai arba bulvės',
+      en: 'Grilled chicken, soup with lemon, fresh salad, sauce, Egyptian rice or potatoes',
+      ru: 'Жареная курица, суп с лимоном, овощной салат, соус, египетский рис или картофель',
+    },
+    portionNote: {
+      lt: 'I–V · 11:00–15:00 · Sriuba ir garnyras įskaičiuoti',
+      en: 'Mon–Fri · 11 AM–3 PM · Soup and side included',
+      ru: 'Пн–Пт · 11:00–15:00 · Суп и гарнир включены',
+    },
+    basePriceCents: 1100,
+    variants: LUNCH_SIDE_VARIANTS(1100, 'chicken'),
+    channels: ['dine_in', 'phone'],
+    dietary: { noBreadOption: true },
+    recommendationMeta: {
+      appetite: ['satisfying', 'very_hungry'],
+      occasion: ['sit_down'],
+      proteins: ['chicken'],
+      featured: true,
+    },
+  },
+  {
+    id: 'pietus-jautienos-liulia',
+    category: 'lunch',
+    available: true,
+    name: {
+      lt: 'Orkaitėje kepta jautienos liulia + sriuba',
+      en: 'Oven-baked beef lula + soup',
+      ru: 'Запечённый говяжий люля-кебаб + суп',
+    },
+    description: {
+      lt: 'Orkaitėje kepta jautienos liulia, šilta sriuba su citrina, šviežių daržovių salotos, padažas ir pasirinktas garnyras: egiptietiški ryžiai arba bulvės.',
+      en: 'Oven-baked beef lula, warm soup with lemon, fresh vegetable salad, sauce, and your choice of Egyptian rice or potatoes.',
+      ru: 'Запечённый говяжий люля-кебаб, тёплый суп с лимоном, свежий овощной салат, соус и гарнир на выбор: египетский рис или картофель.',
+    },
+    ingredients: {
+      lt: 'Orkaitėje kepta jautienos liulia, sriuba su citrina, daržovių salotos, padažas, egiptietiški ryžiai arba bulvės',
+      en: 'Oven-baked beef lula, soup with lemon, fresh salad, sauce, Egyptian rice or potatoes',
+      ru: 'Запечённый говяжий люля-кебаб, суп с лимоном, овощной салат, соус, египетский рис или картофель',
+    },
+    portionNote: {
+      lt: 'I–V · 11:00–15:00 · Sriuba ir garnyras įskaičiuoti',
+      en: 'Mon–Fri · 11 AM–3 PM · Soup and side included',
+      ru: 'Пн–Пт · 11:00–15:00 · Суп и гарнир включены',
+    },
+    basePriceCents: 1200,
+    variants: LUNCH_SIDE_VARIANTS(1200, 'beef'),
+    channels: ['dine_in', 'phone'],
+    dietary: { noBreadOption: true },
+    recommendationMeta: {
+      appetite: ['satisfying', 'very_hungry'],
+      occasion: ['sit_down'],
+      proteins: ['beef'],
+      featured: true,
+    },
+  },
+  {
+    id: 'pietus-troskinta-jautiena',
+    category: 'lunch',
+    available: true,
+    name: {
+      lt: 'Troškinta jautienos nugarinė + sriuba',
+      en: 'Braised beef sirloin + soup',
+      ru: 'Тушёная говяжья вырезка + суп',
+    },
+    description: {
+      lt: 'Troškinta jautienos nugarinė su daržovėmis, šilta sriuba su citrina, šviežių daržovių salotos, padažas ir pasirinktas garnyras: egiptietiški ryžiai arba bulvės.',
+      en: 'Braised beef sirloin with vegetables, warm soup with lemon, fresh vegetable salad, sauce, and your choice of Egyptian rice or potatoes.',
+      ru: 'Тушёная говяжья вырезка с овощами, тёплый суп с лимоном, свежий овощной салат, соус и гарнир на выбор: египетский рис или картофель.',
+    },
+    ingredients: {
+      lt: 'Troškinta jautienos nugarinė, daržovės, sriuba su citrina, daržovių salotos, padažas, egiptietiški ryžiai arba bulvės',
+      en: 'Braised beef sirloin, vegetables, soup with lemon, fresh salad, sauce, Egyptian rice or potatoes',
+      ru: 'Тушёная говяжья вырезка, овощи, суп с лимоном, овощной салат, соус, египетский рис или картофель',
+    },
+    portionNote: {
+      lt: 'I–V · 11:00–15:00 · Sriuba ir garnyras įskaičiuoti',
+      en: 'Mon–Fri · 11 AM–3 PM · Soup and side included',
+      ru: 'Пн–Пт · 11:00–15:00 · Суп и гарнир включены',
+    },
+    basePriceCents: 1300,
+    variants: LUNCH_SIDE_VARIANTS(1300, 'beef'),
+    channels: ['dine_in', 'phone'],
+    dietary: { noBreadOption: true },
+    recommendationMeta: {
+      appetite: ['satisfying', 'very_hungry'],
+      occasion: ['sit_down'],
+      proteins: ['beef'],
+      featured: true,
+    },
+  },
+
   // 1. KEBABAI (4 items — shared category photo strictly at category level; text-only per item)
   {
     id: 'sultono-kebabas',
@@ -1322,7 +1515,11 @@ export function getLowestQualifyingPriceCents(
 
 export function recommendDish(input: RecommendationInput): RecommendationOutcome {
   const mealCandidates = MENU_ITEMS.filter(
-    (item) => item.available && item.category !== 'extras' && item.category !== 'drinks'
+    (item) =>
+      item.available &&
+      item.category !== 'lunch' &&
+      item.category !== 'extras' &&
+      item.category !== 'drinks'
   );
 
   const afterDietary = mealCandidates.filter((item) => {

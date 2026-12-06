@@ -168,6 +168,30 @@ export interface TranslationBundle {
     wolt: string;
     bolt: string;
   };
+  lunchCampaign: {
+    eyebrow: string;
+    schedule: string;
+    headline: string;
+    supportingLine: string;
+    valueSoup: string;
+    valueSide: string;
+    valueComplete: string;
+    ctaPrimary: string;
+    ctaChooseMeal: string;
+    activeStatus: string;
+    inactiveStatus: string;
+    inactiveOrderNotice: string;
+    chooseSidePrompt: string;
+    selectSideFirst: string;
+    sideIncludedNote: string;
+    soupIncludedBadge: string;
+    sideIncludedBadge: string;
+    summarySoupLine: string;
+    summarySideLabel: string;
+    timeLabel: string;
+    photoCaption: string;
+    fourMealsLabel: string;
+  };
   beyondUsual: {
     lunchActiveEyebrow: string;
     lunchScheduleEyebrow: string;
@@ -445,15 +469,40 @@ export const TRANSLATIONS: Record<Locale, TranslationBundle> = {
       wolt: 'Wolt',
       bolt: 'Bolt Food',
     },
+    lunchCampaign: {
+      eyebrow: 'Darbo dienų pietūs',
+      schedule: 'I–V · 11:00–15:00',
+      headline: 'Pietūs nuo 10 €',
+      supportingLine: 'Pagrindinis patiekalas, sriuba ir garnyras.',
+      valueSoup: 'Sriuba įskaičiuota',
+      valueSide: 'Egiptietiški ryžiai arba bulvės',
+      valueComplete: 'Visavertis pietų rinkinys',
+      ctaPrimary: 'Žiūrėti pietų pasiūlymus',
+      ctaChooseMeal: 'Pasirinkti garnyrą',
+      activeStatus: 'Pietų pasiūlymai užsakomi dabar',
+      inactiveStatus: 'Užsakoma darbo dienomis 11:00–15:00 (Vilniaus laiku)',
+      inactiveOrderNotice:
+        'Šiuo metu pietų pasiūlymai neužsakomi — jie galioja I–V, 11:00–15:00 Vilniaus laiku. Įprastas meniu veikia visą dieną.',
+      chooseSidePrompt: 'Pasirinkite vieną garnyrą (įskaičiuota)',
+      selectSideFirst: 'Pasirinkite ryžius arba bulves',
+      sideIncludedNote: 'Kaina galutinė · Abu garnyrai be priemokos',
+      soupIncludedBadge: 'Sriuba įskaičiuota',
+      sideIncludedBadge: 'Garnyras įskaičiuotas',
+      summarySoupLine: 'Sriuba įskaičiuota',
+      summarySideLabel: 'Garnyras',
+      timeLabel: 'Vilniaus laikas',
+      photoCaption: 'Keturi pietų patiekalai prie vieno stalo — centre šilta sriuba su citrina.',
+      fourMealsLabel: 'Pasirinkite patiekalą',
+    },
     beyondUsual: {
       lunchActiveEyebrow: '04 · Pietų pertrauka Vilniuje vyksta dabar',
-      lunchScheduleEyebrow: '04 · Darbo dienų pietų laikas (I–V · 11:00–16:00)',
+      lunchScheduleEyebrow: '04 · Darbo dienų pietų laikas (I–V · 11:00–15:00)',
       lunchHeadline: 'DARBŲ BUS IR RYTOJ. PIETŪS – DABAR.',
       lunchSubActive:
-        'Dabar Vilniuje tinkamiausias metas tikrai pertraukai. Užsukite prie stalo arba paskambinkite iš anksto — šašlikai ir kebabai paruošiami šviežiai.',
+        'Dabar Vilniuje tinkamiausias metas tikrai pertraukai. Užsukite prie stalo arba paskambinkite iš anksto — šašlikai ir pietų rinkiniai paruošiami šviežiai.',
       lunchSubSchedule:
-        'Tarp 11:00 ir 16:00 darbo dienomis salėje ramiau nei vakarais — užsukite ramiai pavalgyti prie stalo be skubėjimo.',
-      lunchDishesTitle: 'Rekomenduojami pietų patiekalai',
+        'Tarp 11:00 ir 15:00 darbo dienomis salėje ramiau nei vakarais — užsukite ramiai pavalgyti prie stalo be skubėjimo.',
+      lunchDishesTitle: 'Pietų pasiūlymai',
       lunchTimeLabel: 'Vilniaus laikas',
       eyebrow: 'Nuo marinuoto iešmo iki lėkštės',
       headline: 'TAVO KEBABAS NESUPYKS.',
@@ -796,15 +845,40 @@ export const TRANSLATIONS: Record<Locale, TranslationBundle> = {
       wolt: 'Wolt',
       bolt: 'Bolt Food',
     },
+    lunchCampaign: {
+      eyebrow: 'Weekday Lunch Table',
+      schedule: 'Mon–Fri · 11 AM–3 PM',
+      headline: 'Lunch from €10',
+      supportingLine: 'Main course, soup, and your choice of side.',
+      valueSoup: 'Soup included',
+      valueSide: 'Egyptian rice or potatoes',
+      valueComplete: 'Complete midday meal',
+      ctaPrimary: 'View Lunch Offers',
+      ctaChooseMeal: 'Choose side',
+      activeStatus: 'Lunch offers available now',
+      inactiveStatus: 'Available weekdays 11 AM–3 PM (Vilnius time)',
+      inactiveOrderNotice:
+        'Weekday lunch offers are currently outside service hours (Mon–Fri, 11 AM–3 PM Vilnius time). Our regular menu remains open for ordering.',
+      chooseSidePrompt: 'Choose one side (included)',
+      selectSideFirst: 'Select Egyptian rice or potatoes',
+      sideIncludedNote: 'Final combo price · No surcharge for either side',
+      soupIncludedBadge: 'Soup included',
+      sideIncludedBadge: 'Side included',
+      summarySoupLine: 'Soup included',
+      summarySideLabel: 'Side',
+      timeLabel: 'Vilnius time',
+      photoCaption: 'All four weekday lunch plates gathered around warm soup with lemon.',
+      fourMealsLabel: 'Select a meal directly',
+    },
     beyondUsual: {
       lunchActiveEyebrow: '04 · Weekday Lunch Break Is Open Now',
-      lunchScheduleEyebrow: '04 · Weekday Lunch Hours (Mon–Fri · 11:00–16:00)',
+      lunchScheduleEyebrow: '04 · Weekday Lunch Hours (Mon–Fri · 11 AM–3 PM)',
       lunchHeadline: 'THERE’S WORK TOMORROW. LUNCH IS NOW.',
       lunchSubActive:
-        'It’s quieter in Vilnius between 11:00 and 16:00 — step in for a real table seat or call ahead so your charcoal plate is ready on arrival.',
+        'Between 11:00 AM and 3:00 PM in Vilnius, step in for a complete lunch plate with soup or call ahead for pickup.',
       lunchSubSchedule:
-        'Between 11:00 and 16:00 on weekdays the dining room moves at a calmer pace — ideal for stepping away from work for warm charcoal skewers or a wrap.',
-      lunchDishesTitle: 'Popular midday choices',
+        'Between 11:00 AM and 3:00 PM on weekdays the dining room moves at a calmer pace — ideal for stepping away from work for a complete lunch meal.',
+      lunchDishesTitle: 'Lunch Offers',
       lunchTimeLabel: 'Vilnius time',
       eyebrow: 'From raw skewer to table plate',
       headline: 'YOUR KEBAB WON’T BE OFFENDED.',
@@ -1147,15 +1221,40 @@ export const TRANSLATIONS: Record<Locale, TranslationBundle> = {
       wolt: 'Wolt',
       bolt: 'Bolt Food',
     },
+    lunchCampaign: {
+      eyebrow: 'Обеды по будням',
+      schedule: 'Пн–Пт · 11:00–15:00',
+      headline: 'Обед от 10 €',
+      supportingLine: 'Основное блюдо, суп и гарнир на выбор.',
+      valueSoup: 'Суп включён',
+      valueSide: 'Египетский рис или картофель',
+      valueComplete: 'Полноценный обед',
+      ctaPrimary: 'Смотреть обеденное меню',
+      ctaChooseMeal: 'Выбрать гарнир',
+      activeStatus: 'Обеденные предложения доступны сейчас',
+      inactiveStatus: 'Доступно по будням 11:00–15:00 (время Вильнюса)',
+      inactiveOrderNotice:
+        'Сейчас обеденные предложения не принимаются — они действуют по будням с 11:00 до 15:00 по времени Вильнюса. Основное меню доступно весь день.',
+      chooseSidePrompt: 'Выберите один гарнир (включено)',
+      selectSideFirst: 'Выберите рис или картофель',
+      sideIncludedNote: 'Итоговая цена · Без доплаты за гарнир',
+      soupIncludedBadge: 'Суп включён',
+      sideIncludedBadge: 'Гарнир включён',
+      summarySoupLine: 'Суп включён',
+      summarySideLabel: 'Гарнир',
+      timeLabel: 'Время в Вильнюсе',
+      photoCaption: 'Четыре обеденных блюда за одним столом — в центре горячий суп с лимоном.',
+      fourMealsLabel: 'Выбрать блюдо сразу',
+    },
     beyondUsual: {
       lunchActiveEyebrow: '04 · Сейчас открыто обеденное время в Вильнюсе',
-      lunchScheduleEyebrow: '04 · Будний обед (Пн–Пт · 11:00–16:00)',
+      lunchScheduleEyebrow: '04 · Будний обед (Пн–Пт · 11:00–15:00)',
       lunchHeadline: 'РАБОТА БУДЕТ И ЗАВТРА. ОБЕД — СЕЙЧАС.',
       lunchSubActive:
-        'Между 11:00 и 16:00 в Вильнюсе сейчас самое спокойное время для горячего обеда за столом или по звонку.',
+        'С 11:00 до 15:00 в Вильнюсе открыты обеденные предложения с супом — заходите в зал или заказывайте с собой по телефону.',
       lunchSubSchedule:
-        'По будням с 11:00 до 16:00 в зале меньше очередей, чем вечером — заходите спокойно поесть за столом без спешки.',
-      lunchDishesTitle: 'Рекомендуем к обеду',
+        'По будням с 11:00 до 15:00 в зале спокойнее, чем вечером — идеальное время для полноценного обеда за столом без спешки.',
+      lunchDishesTitle: 'Обеденные предложения',
       lunchTimeLabel: 'Время в Вильнюсе',
       eyebrow: 'От свежего маринада до тарелки на столе',
       headline: 'ТВОЙ КЕБАБ НЕ ОБИДИТСЯ.',
