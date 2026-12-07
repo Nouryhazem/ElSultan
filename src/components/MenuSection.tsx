@@ -1108,7 +1108,7 @@ export const MenuSection: React.FC<MenuSectionProps> = ({
               className="group flex flex-col rounded-2xl overflow-hidden bg-[#FAF5EB] border border-[#191B1A]/10 hover:border-[#672938]/40 transition-colors duration-200 cursor-pointer"
             >
               {asset && (
-                <div className="relative aspect-[16/9] w-full overflow-hidden bg-[#EAE0CE]">
+                <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#EAE0CE]">
                   <picture>
                     {webp && (
                       <source
@@ -1121,7 +1121,7 @@ export const MenuSection: React.FC<MenuSectionProps> = ({
                       src={asset.src}
                       alt={asset.alt[locale]}
                       width={840}
-                      height={473}
+                      height={525}
                       loading={selectedCategory === 'lunch' && idx < 2 ? 'eager' : 'lazy'}
                       decoding="async"
                       className="w-full h-full object-cover object-center transition-transform duration-500 group-hover:scale-[1.02]"
@@ -1560,11 +1560,7 @@ export const MenuSection: React.FC<MenuSectionProps> = ({
                   </div>
                 </div>
               ) : modalAsset ? (
-                <div
-                  className={`${
-                    isModalLunchItem ? 'aspect-[16/9]' : 'aspect-[16/10]'
-                  } w-full bg-[#191B1A] overflow-hidden`}
-                >
+                <div className="aspect-[16/10] w-full bg-[#191B1A] overflow-hidden">
                   <picture>
                     {modalWebp && (
                       <source
@@ -1577,7 +1573,7 @@ export const MenuSection: React.FC<MenuSectionProps> = ({
                       src={modalAsset.src}
                       alt={modalAsset.alt[locale]}
                       width={840}
-                      height={isModalLunchItem ? 473 : 525}
+                      height={525}
                       className="w-full h-full object-cover object-center"
                     />
                   </picture>

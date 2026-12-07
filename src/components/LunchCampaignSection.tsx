@@ -121,7 +121,7 @@ export const LunchCampaignSection: React.FC<LunchCampaignSectionProps> = ({
             </div>
           </EditorialReveal>
 
-          {/* Right 7 Columns: Unobstructed 16:9 Tabletop Group Photograph */}
+          {/* Right 7 Columns: Unobstructed 4:3 Tabletop Group Photograph */}
           <motion.div
             initial={prefersReduced ? false : { opacity: 0, y: 16 }}
             whileInView={{ opacity: 1, y: 0 }}
@@ -129,7 +129,7 @@ export const LunchCampaignSection: React.FC<LunchCampaignSectionProps> = ({
             transition={{ duration: 0.65, ease: EASE_APPLE }}
             className="order-1 lg:order-2 lg:col-span-7"
           >
-            <div className="relative aspect-[16/9] w-full rounded-2xl overflow-hidden bg-[#EAE0CE] border border-[#191B1A]/10">
+            <div className="relative aspect-[4/3] w-full rounded-2xl overflow-hidden bg-[#EAE0CE] border border-[#191B1A]/10">
               <picture>
                 {LUNCH_CAMPAIGN_HERO_IMAGE.webpSrcSet && (
                   <source
@@ -142,7 +142,7 @@ export const LunchCampaignSection: React.FC<LunchCampaignSectionProps> = ({
                   src={LUNCH_CAMPAIGN_HERO_IMAGE.src}
                   alt={LUNCH_CAMPAIGN_HERO_IMAGE.alt[locale]}
                   width={1280}
-                  height={720}
+                  height={960}
                   loading="lazy"
                   decoding="async"
                   className="w-full h-full object-cover object-center transition-transform duration-700 hover:scale-[1.015]"

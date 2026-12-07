@@ -10,16 +10,16 @@ export interface ProductImageAsset {
 }
 
 /**
- * Official weekday lunch group photograph (Image 5: all four lunch plates with soup in the center).
+ * Official weekday lunch group photograph (all four lunch plates served with warm soup bowls and lemon).
  */
 export const LUNCH_CAMPAIGN_HERO_IMAGE: ProductImageAsset = {
   src: '/images/lunch/lunch-table.jpg',
   webpSrc: '/images/lunch/lunch-table.webp',
-  webpSrcSet: '/images/lunch/lunch-table-760.webp 760w, /images/lunch/lunch-table.webp 1279w',
+  webpSrcSet: '/images/lunch/lunch-table-760.webp 760w, /images/lunch/lunch-table.webp 1280w',
   alt: {
-    lt: 'EL SULTAN dienos pietūs — keturi patiekalai su ryžiais, salotomis ir šilta sriuba su citrina centre',
-    en: 'EL SULTAN weekday lunch spread — all four lunch dishes arranged around warm soup with lemon in the center',
-    ru: 'Деловой обед EL SULTAN — все четыре обеденных блюда с рисом, салатом и тёплым супом с лимоном в центре',
+    lt: 'EL SULTAN dienos pietūs — keturi patiekalai su ryžiais, daržovių salotomis, padažais ir šilta sriuba su citrina',
+    en: 'EL SULTAN weekday lunch spread — all four lunch dishes arranged with warm soup bowls and fresh lemon',
+    ru: 'Деловой обед EL SULTAN — все четыре обеденных блюда с рисом, салатом, соусами и тёплым супом с лимоном',
   },
 };
 
@@ -52,9 +52,9 @@ export const PRODUCT_IMAGE_MAP: Record<string, ProductImageAsset> = {
     webpSrc: '/images/lunch/kepta-vistiena.webp',
     webpSrcSet: '/images/lunch/kepta-vistiena-480.webp 480w, /images/lunch/kepta-vistiena.webp 840w',
     alt: {
-      lt: 'Kepta vištiena su ryžiais, daržovių salotomis, padažu ir sriuba su citrina',
-      en: 'Grilled chicken lunch plate with rice, fresh vegetable salad, sauce, and soup with lemon',
-      ru: 'Жареная курица с рисом, овощным салатом, соусом и супом с лимоном',
+      lt: 'Kepta vištiena su ryžiais, šviežių daržovių salotomis ir raudonuoju padažu',
+      en: 'Grilled chicken lunch plate with rice, fresh vegetable salad, and red tomato sauce',
+      ru: 'Жареная курица с рисом, салатом из свежих овощей и красным соусом',
     },
   },
   'pietus-troskinta-jautiena': {
