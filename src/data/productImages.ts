@@ -13,9 +13,9 @@ export interface ProductImageAsset {
  * Official weekday lunch group photograph (all four lunch plates served with warm soup bowls and lemon).
  */
 export const LUNCH_CAMPAIGN_HERO_IMAGE: ProductImageAsset = {
-  src: '/images/lunch/lunch-table.jpg',
-  webpSrc: '/images/lunch/lunch-table.webp',
-  webpSrcSet: '/images/lunch/lunch-table-760.webp 760w, /images/lunch/lunch-table.webp 1280w',
+  src: '/images/lunch/lunch-table-v2.jpg',
+  webpSrc: '/images/lunch/lunch-table-v2.webp',
+  webpSrcSet: '/images/lunch/lunch-table-v2-760.webp 760w, /images/lunch/lunch-table-v2.webp 1280w',
   alt: {
     lt: 'EL SULTAN dienos pietūs — keturi patiekalai su ryžiais, daržovių salotomis, padažais ir šilta sriuba su citrina',
     en: 'EL SULTAN weekday lunch spread — all four lunch dishes arranged with warm soup bowls and fresh lemon',
@@ -48,9 +48,9 @@ export const CATEGORY_IMAGE_MAP: Partial<Record<MenuCategoryId, ProductImageAsse
 export const PRODUCT_IMAGE_MAP: Record<string, ProductImageAsset> = {
   // WEEKDAY LUNCH OFFERS (4 / 4 photographed — exact uploaded files)
   'pietus-kepta-vistiena': {
-    src: '/images/lunch/kepta-vistiena.jpg',
-    webpSrc: '/images/lunch/kepta-vistiena.webp',
-    webpSrcSet: '/images/lunch/kepta-vistiena-480.webp 480w, /images/lunch/kepta-vistiena.webp 840w',
+    src: '/images/lunch/kepta-vistiena-v2.jpg',
+    webpSrc: '/images/lunch/kepta-vistiena-v2.webp',
+    webpSrcSet: '/images/lunch/kepta-vistiena-v2-480.webp 480w, /images/lunch/kepta-vistiena-v2.webp 840w',
     alt: {
       lt: 'Kepta vištiena su ryžiais, šviežių daržovių salotomis ir raudonuoju padažu',
       en: 'Grilled chicken lunch plate with rice, fresh vegetable salad, and red tomato sauce',
